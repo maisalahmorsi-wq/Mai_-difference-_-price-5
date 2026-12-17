@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة مراجعة تعويضات وفروق أسعار المقاولات الحكومية</title>
+  <!-- مكتبات قراءة Excel و PDF من المتصفح مباشرة -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-light: #1b6b7f;
+      --accent: #e36414;
+      --success: #1f7a4c;
+      --danger: #b42318;
+      --warning: #b54708;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #d9e2ec;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 50px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), #09303a);
+      color: #fff;
+      padding: 20px 24px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 22px auto;
+      padding: 0 16px;
+    }
+
+    /* التبويبات الرئيسية */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      background: #e9eef2;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn:hover {
+      background: #d8e2ea;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* البطاقات */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .upload-box {
+      border: 2px dashed var(--primary-light);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      background: #f8fbfc;
+      transition: 0.2s;
+    }
+
+    .upload-box:hover {
+      background: #eef6f8;
+    }
+
+    .upload-box label {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .upload-box input[type="file"] {
+      display: none;
+    }
+
+    .file-status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .file-status.ok {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.93rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 92, 0.12);
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn {
+      border: none;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.82rem; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: right;
+    }
+
+    th {
+      background: #edf2f7;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .badge-ok { background: #dcfce7; color: var(--success); }
+    .badge-warn { background: #fef3c7; color: var(--warning); }
+    .badge-err { background: #fee2e2; color: var(--danger); }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .kpi .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .kpi .kpi-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .letter-paper {
+      background: #fff;
+      border: 1px solid #94a3b8;
+      padding: 32px 36px;
+      border-radius: 6px;
+      font-size: 1rem;
+      line-height: 2;
+      white-space: pre-wrap;
+      color: #0f172a;
+      min-height: 360px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+    }
+
+    .alert-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+    .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .alert-warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+    @media print {
+      header, .tabs, .no-print, .card-title button {
+        display: none !important;
+      }
+      body { background: #fff; padding: 0; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 0; }
+      .tab-panel { display: none !important; }
+      #tab-letter { display: block !important; }
+      .letter-paper { border: none; padding: 10mm 15mm; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>منظومة مراجعة تعويضات وفروق أسعار مقاولات الأعمال الحكومية</h1>
+      <p>وفقاً لأحكام قانون تنظيم التعاقدات رقم 182 لسنة 2018 ولائحته التنفيذية رقم 692 لسنة 2019</p>
+    </div>
+    <div>
+      <button class="btn btn-accent no-print" onclick="saveCurrentReview()">حفظ المراجعة الحالية</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <nav class="tabs no-print">
+    <button class="tab-btn active" data-tab="tab-upload">1. رفع الملفات والبيانات التعاقدية</button>
+    <button class="tab-btn" data-tab="tab-status">2. نوع العملية والمنصرف السابق</button>
+    <button class="tab-btn" data-tab="tab-audit">3. المراجعة الحسابية والتدقيق</button>
+    <button class="tab-btn" data-tab="tab-letter">4. خطاب السيد رئيس المصلحة</button>
+    <button class="tab-btn" data-tab="tab-archive">5. سجل المراجعات المحفوظة</button>
+  </nav>
+
+  <!-- التبويب 1: رفع الملفات -->
+  <section id="tab-upload" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="card-title">رفع ملف الحسابات (Excel)</h2>
+        <div class="upload-box">
+          <p>اختر شيت حسابات فروق الأسعار أو التعويضات (<strong>.xlsx / .xls / .csv</strong>)</p>
+          <label for="excelFile">اختيار ملف الإكسل من الجهاز</label>
+          <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+          <div id="excelStatus" class="file-status">لم يتم رفع ملف إكسل بعد.</div>
+        </div>
+        <div class="form-group" style="margin-top:14px;">
+          <label for="sheetSelect">ورقة العمل (Sheet)</label>
+          <select id="sheetSelect" disabled>
+            <option>-- يظهر بعد رفع الملف --</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">رفع ملف المعلومات التعاقدية (PDF)</h2>
+        <div class="upload-box">
+          <p>اختر العقد أو أمر الإسناد أو كراسة الشروط (<strong>.pdf</strong>) لاستخراج نوع التمويل وطريقة التعاقد</p>
+          <label for="pdfFile">اختيار ملف PDF من الجهاز</label>
+          <input type="file" id="pdfFile" accept=".pdf" />
+          <div id="pdfStatus" class="file-status">لم يتم رفع ملف PDF بعد.</div>
+        </div>
+        <div id="pdfExtractAlert" class="alert alert-info hidden"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">البيانات الأساسية للعملية (مستخرجة آلياً وقابلة للتعديل)</h2>
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="projectName">اسم العملية / المشروع</label>
+          <input type="text" id="projectName" placeholder="مثال: إحلال وتجديد شبكة مياه..." />
+        </div>
+        <div class="form-group">
+          <label for="contractorName">اسم المقاول / الشركة</label>
+          <input type="text" id="contractorName" placeholder="مثال: شركة ... للمقاولات" />
+        </div>
+        <div class="form-group">
+          <label for="contractNumber">رقم العقد / أمر الإسناد</label>
+          <input type="text" id="contractNumber" placeholder="مثال: 145 لسنة 2024" />
+        </div>
+        <div class="form-group">
+          <label for="fundingType">نوع / مصدر التمويل (مستخرج من PDF)</label>
+          <select id="fundingType">
+            <option value="حياة كريمة">حياة كريمة</option>
+            <option value="استثماري">استثماري</option>
+            <option value="خطة موحدة / ذاتي">خطة موحدة / ذاتي</option>
+            <option value="منحة / قرض">منحة / قرض</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="contractMethod">طريقة التعاقد (مستخرجة من PDF)</label>
+          <select id="contractMethod">
+            <option value="مناقصة عامة">مناقصة عامة</option>
+            <option value="مناقصة محدودة">مناقصة محدودة</option>
+            <option value="ممارسة عامة">ممارسة عامة</option>
+            <option value="ممارسة محدودة">ممارسة محدودة</option>
+            <option value="اتفاق مباشر">اتفاق مباشر</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="claimType">نوع المطالبة</label>
+          <select id="claimType">
+            <option value="فروق أسعار">فروق أسعار</option>
+            <option value="تعويضات">تعويضات</option>
+            <option value="فروق أسعار وتعويضات">فروق أسعار وتعويضات</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="pdfRawText">معاينة النص المستخرج من ملف PDF (للمراجعة)</label>
+        <textarea id="pdfRawText" rows="4" placeholder="سيظهر النص المستخرج من ملف PDF هنا فور رفعه..."></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- التبويب 2: نوع العملية والمنصرف السابق -->
+  <section id="tab-status" class="tab-panel">
+    <div class="card">
+      <h2 class="card-title">تحديد موقف العملية (جاري أم ختامي)</h2>
+      <div class="radio-group">
+        <label class="radio-option">
+          <input type="radio" name="processStage" value="جاري" checked />
+          مستخلص / عملية جاري
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="processStage" value="ختامي" />
+          مستخلص / عملية ختامي
+        </label>
+      </div>
+
+      <div id="interimOptions" style="margin-top: 16px;">
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="checkbox" id="hasPrevPaid" />
+            هل سبق الصرف على هذه العملية من قبل؟
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div id="prevPaidCard" class="card hidden">
+      <h2 class="card-title">
+        <span>الحسابات والبنود التي سبق الصرف عليها</span>
+        <button class="btn btn-primary" type="button" onclick="addPrevPaidRow()">+ إضافة صرف سابق</button>
+      </h2>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
+        أدخل أرقام المستخلصات أو الحسابات التي سبق صرف فروق أسعار/تعويضات عليها ليتم خصمها تلقائياً من صافي الاستحقاق الحالي وتفادي ازدواجية الصرف.
+      </p>
+      <div class="table-wrap">
+        <table id="prevPaidTable">
+          <thead>
+            <tr>
+              <th>رقم الحساب / المستخلص</th>
+              <th>تاريخ الصرف</th>
+              <th>بيان البند / الفترة</th>
+              <th>المبلغ المنصرف (ج.م)</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="prevPaidBody"></tbody>
+        </table>
+      </div>
+      <div class="alert alert-warn" style="margin-top:12px;">
+        إجمالي ما سبق صرفه: <strong id="totalPrevPaidDisplay">0.00</strong> ج.م
+      </div>
+    </div>
+  </section>
+
+  <!-- التبويب 3: المراجعة الحسابية والتدقيق -->
+  <section id="tab-audit" class="tab-panel">
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">إجمالي المطالبة الحالية (ج.م)</div>
+        <div class="kpi-value" id="kpiGross">0.00</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">إجمالي ما سبق صرفه (ج.م)</div>
+        <div class="kpi-value" id="kpiPrev">0.00</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">صافي المبلغ المستحق للتمويل (ج.م)</div>
+        <div class="kpi-value" id="kpiNet">0.00</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">حالة معاملات الأوزان (الحد الأقصى 70%)</div>
+        <div class="kpi-value" id="kpiAuditStatus">بانتظار الإدخال</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">مدخلات التدقيق المالي ومعادلة فروق الأسعار</h2>
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="grossAmount">إجمالي قيمة فروق الأسعار / التعويض (ج.م)</label>
+          <input type="number" id="grossAmount" step="0.01" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="advanceDeduction">خصم الدفعة المقدمة إن وجد (ج.م)</label>
+          <input type="number" id="advanceDeduction" step="0.01" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="weightsSum">مجموع معاملات الأوزان المتغيرة (لا يزيد عن 0.70 / 70%)</label>
+          <input type="number" id="weightsSum" step="0.0001" value="0.7000" />
+        </div>
+      </div>
+      <div id="auditChecklist" class="alert alert-info">
+        يرجى رفع ملف الإكسل أو إدخال القيم المالية لتفعيل فحص المطابقة التلقائي.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">معاينة جدول الإكسل المرفوع</h2>
+      <div class="table-wrap" id="excelPreviewWrap">
+        <p style="color:var(--muted);">لم يتم رفع ملف إكسل بعد.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- التبويب 4: خطاب السيد رئيس المصلحة -->
+  <section id="tab-letter" class="tab-panel">
+    <div class="card no-print">
+      <h2 class="card-title">بيانات توجيه الخطاب الرسمي</h2>
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="recipientTitle">المرسل إليه</label>
+          <input type="text" id="recipientTitle" value="السيد المهندس / رئيس المصلحة" />
+        </div>
+        <div class="form-group">
+          <label for="deptName">الإدارة المختصة بالتمويل</label>
+          <input type="text" id="deptName" value="الإدارة العامة للمشروعات" />
+        </div>
+        <div class="form-group">
+          <label for="letterDate">تاريخ الخطاب</label>
+          <input type="date" id="letterDate" />
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" type="button" onclick="generateOfficialLetter()">تحديث / توليد صيغة الخطاب</button>
+        <button class="btn btn-success" type="button" onclick="copyLetter()">نسخ نص الخطاب</button>
+        <button class="btn btn-outline" type="button" onclick="window.print()">طباعة / تصدير PDF</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title no-print">النسخة الرسمية الجاهزة للإرسال</h2>
+      <div id="letterOutput" class="letter-paper"></div>
+    </div>
+  </section>
+
+  <!-- التبويب 5: الأرشيف المحفوظ -->
+  <section id="tab-archive" class="tab-panel">
+    <div class="card">
+      <h2 class="card-title">
+        <span>سجل المراجعات المحفوظة على الجهاز</span>
+        <button class="btn btn-danger" type="button" onclick="clearAllReviews()">مسح السجل بالكامل</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>تاريخ الحفظ</th>
+              <th>اسم العملية</th>
+              <th>المقاول</th>
+              <th>نوع التمويل</th>
+              <th>طريقة التعاقد</th>
+              <th>الموقف</th>
+              <th>صافي المبلغ (ج.م)</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="archiveBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // تهيئة مكتبة PDF.js
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  let currentWorkbook = null;
+  let prevPaidItems = [];
+  const STORAGE_KEY = "eg_gov_price_diff_reviews_v1";
+
+  // ضبط تاريخ اليوم
+  document.getElementById("letterDate").valueAsDate = new Date();
+
+  // التنقل بين التبويبات
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "tab-audit") updateCalculations();
+      if (btn.dataset.tab === "tab-letter") generateOfficialLetter();
+      if (btn.dataset.tab === "tab-archive") renderArchive();
+    });
+  });
+
+  // إظهار/إخفاء خانة المنصرف السابق عند اختيار جاري + سبق الصرف
+  document.querySelectorAll('input[name="processStage"]').forEach((radio) => {
+    radio.addEventListener("change", togglePrevPaidUI);
+  });
+  document.getElementById("hasPrevPaid").addEventListener("change", togglePrevPaidUI);
+
+  function togglePrevPaidUI() {
+    const stage = document.querySelector('input[name="processStage"]:checked').value;
+    const interimOptions = document.getElementById("interimOptions");
+    const hasPrev = document.getElementById("hasPrevPaid").checked;
+    const prevCard = document.getElementById("prevPaidCard");
+
+    if (stage === "جاري") {
+      interimOptions.classList.remove("hidden");
+      prevCard.classList.toggle("hidden", !hasPrev);
+    } else {
+      interimOptions.classList.add("hidden");
+      prevCard.classList.add("hidden");
+    }
+    updateCalculations();
+  }
+
+  // إضافة صف صرف سابق
+  function addPrevPaidRow(item = { ref: "", date: "", desc: "", amount: "" }) {
+    prevPaidItems.push(item);
+    renderPrevPaidRows();
+  }
+
+  function removePrevPaidRow(idx) {
+    prevPaidItems.splice(idx, 1);
+    renderPrevPaidRows();
+    updateCalculations();
+  }
+
+  function renderPrevPaidRows() {
+    const body = document.getElementById("prevPaidBody");
+    body.innerHTML = "";
+    prevPaidItems.forEach((row, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="text" value="${escapeHtml(row.ref)}" placeholder="مستخلص رقم..." oninput="prevPaidItems[${idx}].ref=this.value" /></td>
+        <td><input type="date" value="${escapeHtml(row.date)}" oninput="prevPaidItems[${idx}].date=this.value" /></td>
+        <td><input type="text" value="${escapeHtml(row.desc)}" placeholder="فروق أسعار عن فترة..." oninput="prevPaidItems[${idx}].desc=this.value" /></td>
+        <td><input type="number" step="0.01" value="${row.amount}" placeholder="0.00" oninput="prevPaidItems[${idx}].amount=parseFloat(this.value)||0; updateCalculations();" /></td>
+        <td><button type="button" class="btn btn-danger" onclick="removePrevPaidRow(${idx})">حذف</button></td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  // قراءة ملف Excel
+  document.getElementById("excelFile").addEventListener("change", function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (evt) {
+      const data = new Uint8Array(evt.target.result);
+      currentWorkbook = XLSX.read(data, { type: "array" });
+      const sheetSelect = document.getElementById("sheetSelect");
+      sheetSelect.innerHTML = "";
+      currentWorkbook.SheetNames.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sheetSelect.appendChild(opt);
+      });
+      sheetSelect.disabled = false;
+      document.getElementById("excelStatus").textContent = "تم تحميل الملف: " + file.name;
+      document.getElementById("excelStatus").className = "file-status ok";
+      renderExcelSheet(currentWorkbook.SheetNames[0]);
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  document.getElementById("sheetSelect").addEventListener("change", function () {
+    if (currentWorkbook) renderExcelSheet(this.value);
+  });
+
+  function renderExcelSheet(sheetName) {
+    const sheet = currentWorkbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+    const wrap = document.getElementById("excelPreviewWrap");
+    if (!rows.length) {
+      wrap.innerHTML = "<p>ورقة العمل فارغة.</p>";
+      return;
+    }
+
+    let html = "<table><thead><tr>";
+    const maxCols = Math.min(rows[0].length, 15);
+    for (let c = 0; c < maxCols; c++) {
+      html += `<th>${escapeHtml(String(rows[0][c] || "عمود " + (c + 1)))}</th>`;
+    }
+    html += "</tr></thead><tbody>";
+
+    let detectedTotal = 0;
+    const maxRows = Math.min(rows.length, 60);
+    for (let r = 1; r < maxRows; r++) {
+      html += "<tr>";
+      const rowText = rows[r].join(" ");
+      for (let c = 0; c < maxCols; c++) {
+        const val = rows[r][c];
+        html += `<td>${escapeHtml(String(val))}</td>`;
+        if (
+          (rowText.includes("إجمالي") || rowText.includes("الاجمالي") || rowText.toLowerCase().includes("total")) &&
+          typeof val === "number" &&
+          val > detectedTotal
+        ) {
+          detectedTotal = val;
+        }
+      }
+      html += "</tr>";
+    }
+    html += "</tbody></table>";
+    wrap.innerHTML = html;
+
+    if (detectedTotal > 0) {
+      document.getElementById("grossAmount").value = detectedTotal.toFixed(2);
+    }
+    updateCalculations();
+  }
+
+  // قراءة واستخراج البيانات من ملف PDF
+  document.getElementById("pdfFile").addEventListener("change", async function (e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const status = document.getElementById("pdfStatus");
+    status.textContent = "جاري قراءة واستخراج البيانات من ملف PDF...";
+    status.className = "file-status";
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = "";
+      const pagesToRead = Math.min(pdf.numPages, 15);
+      for (let i = 1; i <= pagesToRead; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const strings = content.items.map((item) => item.str);
+        fullText += strings.join(" ") + "\n";
+      }
+
+      document.getElementById("pdfRawText").value = fullText;
+      status.textContent = `تم قراءة الملف بنجاح (${pdf.numPages} صفحة): ` + file.name;
+      status.className = "file-status ok";
+
+      analyzePdfText(fullText);
+    } catch (err) {
+      status.textContent = "تعذرت قراءة الملف (تأكد أنه PDF نصي وليس صورة ممسوحة ضوئياً).";
+      status.className = "file-status";
+    }
+  });
+
+  function analyzePdfText(text) {
+    const notes = [];
+    // استخراج نوع التمويل
+    if (text.includes("حياة كريمة") || text.includes("حياه كريمه")) {
+      document.getElementById("fundingType").value = "حياة كريمة";
+      notes.push("تم التعرف على نوع التمويل: حياة كريمة");
+    } else if (text.includes("استثماري") || text.includes("استثمارى") || text.includes("خطة استثمارية")) {
+      document.getElementById("fundingType").value = "استثماري";
+      notes.push("تم التعرف على نوع التمويل: استثماري");
+    } else if (text.includes("خطة موحدة") || text.includes("تمويل ذاتي")) {
+      document.getElementById("fundingType").value = "خطة موحدة / ذاتي";
+      notes.push("تم التعرف على نوع التمويل: خطة موحدة / ذاتي");
+    }
+
+    // استخراج طريقة التعاقد
+    const methods = ["مناقصة عامة", "مناقصة محدودة", "ممارسة عامة", "ممارسة محدودة", "اتفاق مباشر"];
+    for (const m of methods) {
+      if (text.includes(m)) {
+        document.getElementById("contractMethod").value = m;
+        notes.push("تم التعرف على طريقة التعاقد: " + m);
+        break;
+      }
+    }
+
+    const alertBox = document.getElementById("pdfExtractAlert");
+    alertBox.classList.remove("hidden");
+    if (notes.length > 0) {
+      alertBox.className = "alert alert-ok";
+      alertBox.textContent = notes.join(" | ");
+    } else {
+      alertBox.className = "alert alert-warn";
+      alertBox.textContent = "تم استخراج النص، ولم يتم العثور على عبارات تمويل أو تعاقد واضحة تلقائياً. يرجى تحديدها يدوياً أدناه.";
+    }
+  }
+
+  // الحسابات والتدقيق
+  ["grossAmount", "advanceDeduction", "weightsSum"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", updateCalculations);
+  });
+
+  function updateCalculations() {
+    const gross = parseFloat(document.getElementById("grossAmount").value) || 0;
+    const adv = parseFloat(document.getElementById("advanceDeduction").value) || 0;
+    const weights = parseFloat(document.getElementById("weightsSum").value) || 0;
+    const stage = document.querySelector('input[name="processStage"]:checked').value;
+    const hasPrev = document.getElementById("hasPrevPaid").checked;
+
+    const prevTotal =
+      stage === "جاري" && hasPrev
+        ? prevPaidItems.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0)
+        : 0;
+
+    const net = Math.max(0, gross - adv - prevTotal);
+
+    document.getElementById("totalPrevPaidDisplay").textContent = formatMoney(prevTotal);
+    document.getElementById("kpiGross").textContent = formatMoney(gross);
+    document.getElementById("kpiPrev").textContent = formatMoney(prevTotal);
+    document.getElementById("kpiNet").textContent = formatMoney(net);
+
+    const kpiAudit = document.getElementById("kpiAuditStatus");
+    const checklist = document.getElementById("auditChecklist");
+    const weightOk = weights > 0 && weights <= 0.7000;
+    const weightsPercent = (weights * 100).toFixed(2);
+
+    if (weightOk) {
+      kpiAudit.innerHTML = `<span class="badge badge-ok">OK (${weightsPercent}%)</span>`;
+      checklist.className = "alert alert-ok";
+      checklist.textContent = `نتيجة الفحص التلقائي: مجموع معاملات الأوزان المتغيرة (${weightsPercent}%) ضمن الحد المسموح به (لا يزيد عن 70%). يرجى التأكد من مطابقة تواريخ المستخلصات مع نشرات الجهاز المركزي للتعبئة العامة والإحصاء.`;
+    } else if (weights > 0.7000) {
+      kpiAudit.innerHTML = `<span class="badge badge-err">Error (${weightsPercent}%)</span>`;
+      checklist.className = "alert alert-warn";
+      checklist.textContent = `تنبيه مراجعة: مجموع معاملات الأوزان المتغيرة (${weightsPercent}%) تجاوز الحد الأقصى المقرر (70%). يرجى مراجعة المعامل الثابت والأجزاء المتغيرة قبل اعتماد المبلغ.`;
+    } else {
+      kpiAudit.innerHTML = `<span class="badge badge-warn">قيمة غير صالحة</span>`;
+      checklist.className = "alert alert-warn";
+      checklist.textContent = "يرجى إدخال مجموع معاملات الأوزان المتغيرة (مثال: 0.65 لـ 65% أو 0.70 لـ 70%).";
+    }
+  }
+
+  // توليد خطاب السيد رئيس المصلحة
+  function generateOfficialLetter() {
+    const recipient = document.getElementById("recipientTitle").value.trim() || "السيد المهندس / رئيس المصلحة";
+    const dept = document.getElementById("deptName").value.trim() || "الإدارة المختصة";
+    const dateVal = document.getElementById("letterDate").value || "[التاريخ]";
+    const project = document.getElementById("projectName").value.trim() || "[اسم العملية / المشروع]";
+    const contractor = document.getElementById("contractorName").value.trim() || "[اسم المقاول / الشركة]";
+    const contractNo = document.getElementById("contractNumber").value.trim() || "[رقم العقد]";
+    const funding = document.getElementById("fundingType").value;
+    const method = document.getElementById("contractMethod").value;
+    const claimType = document.getElementById("claimType").value;
+    const stage = document.querySelector('input[name="processStage"]:checked').value;
+    const hasPrev = document.getElementById("hasPrevPaid").checked;
+
+    const gross = parseFloat(document.getElementById("grossAmount").value) || 0;
+    const adv = parseFloat(document.getElementById("advanceDeduction").value) || 0;
+    const prevTotal =
+      stage === "جاري" && hasPrev
+        ? prevPaidItems.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0)
+        : 0;
+    const net = Math.max(0, gross - adv - prevTotal);
+
+    let prevPaidNote = "";
+    if (stage === "جاري" && hasPrev && prevPaidItems.length > 0) {
+      const refs = prevPaidItems.map((i) => `${i.ref || "حساب"} (${formatMoney(parseFloat(i.amount) || 0)} ج.م)`).join("، ");
+      prevPaidNote = `\nونحيط سيادتكم علماً بأن العملية (${stage}) وقد سبق الصرف على الحسابات التالية: ${refs} بإجمالي قدره ${formatMoney(prevTotal)} ج.م، وقد تم خصمها بالكامل منعاً لازدواجية الصرف.`;
+    } else if (stage === "جاري") {
+      prevPaidNote = `\nونحيط سيادتكم علماً بأن العملية (${stage}) ولم يسبق الصرف عليها من قبل.`;
+    } else {
+      prevPaidNote = `\nونحيط سيادتكم علماً بأن الموقف الحالي للعملية هو (${stage}).`;
+    }
+
+    const letter = `التاريخ: ${dateVal}
+
+${recipient}
+تحية طيبة وبعد،،،
+
+الموضوع: طلب الإحاطة وتمويل مبلغ ${claimType} لعملية (${project})
+
+بالإشارة إلى أعمال المراجعة الهندسية والمالية لمستحقات المقاول (${contractor}) عن العملية الموضحة أعلاه، والمتعاقد عليها بموجب العقد رقم (${contractNo}) بطريق (${method}) وفقاً لأحكام قانون تنظيم التعاقدات التي تبرمها الجهات العامة رقم 182 لسنة 2018 ولائحته التنفيذية الصادرة بقرار وزير المالية رقم 692 لسنة 2019.
+
+نتشرف بإحاطة سيادتكم علماً بأنه تم الانتهاء من مراجعة وتدقيق حسابات ${claimType} الخاصة بالعملية، والتي أسفرت عن استحقاق صافي مبلغ وقدره (${formatMoney(net)} ج.م) [إجمالي المطالبة: ${formatMoney(gross)} ج.م، مخصوماً منها دفعة مقدمة بقيمة ${formatMoney(adv)} ج.م، وسابق الصرف بقيمة ${formatMoney(prevTotal)} ج.م].${prevPaidNote}
+
+لذا، نرجو من سيادتكم التفضل بالإحاطة والتوجيه نحو تدبير وتمويل المبلغ المطلوب لصالح (${dept}) من مصدر تمويل (${funding})، لاتخاذ اللازم نحو استكمال إجراءات الصرف وفقاً للوائح والقوانين المنظمة.
+
+وتفضلوا بقبول فائق الاحترام والتقدير،،،
+
+                                          مدير المراجعة / المكتب الفني
+                                          التوقيع: ..........................`;
+
+    document.getElementById("letterOutput").textContent = letter;
+  }
+
+  function copyLetter() {
+    const text = document.getElementById("letterOutput").textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("تم نسخ نص الخطاب بنجاح.");
+    });
+  }
+
+  // الحفظ والأرشيف المحلي
+  function saveCurrentReview() {
+    const stage = document.querySelector('input[name="processStage"]:checked').value;
+    const hasPrev = document.getElementById("hasPrevPaid").checked;
+    const gross = parseFloat(document.getElementById("grossAmount").value) || 0;
+    const adv = parseFloat(document.getElementById("advanceDeduction").value) || 0;
+    const prevTotal =
+      stage === "جاري" && hasPrev
+        ? prevPaidItems.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0)
+        : 0;
+    const net = Math.max(0, gross - adv - prevTotal);
+
+    const record = {
+      id: Date.now(),
+      savedAt: new Date().toLocaleDateString("ar-EG"),
+      projectName: document.getElementById("projectName").value || "بدون اسم",
+      contractorName: document.getElementById("contractorName").value || "-",
+      contractNumber: document.getElementById("contractNumber").value || "",
+      fundingType: document.getElementById("fundingType").value,
+      contractMethod: document.getElementById("contractMethod").value,
+      claimType: document.getElementById("claimType").value,
+      stage,
+      hasPrev,
+      prevPaidItems: JSON.parse(JSON.stringify(prevPaidItems)),
+      gross,
+      adv,
+      weightsSum: parseFloat(document.getElementById("weightsSum").value) || 0.7,
+      net
+    };
+
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    list.unshift(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    alert("تم حفظ المراجعة بنجاح في سجل المراجعات على جهازك.");
+    renderArchive();
+  }
+
+  function renderArchive() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const body = document.getElementById("archiveBody");
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);">لا توجد مراجعات محفوظة حتى الآن.</td></tr>';
+      return;
+    }
+    body.innerHTML = list
+      .map(
+        (r) => `
+      <tr>
+        <td>${escapeHtml(r.savedAt)}</td>
+        <td>${escapeHtml(r.projectName)}</td>
+        <td>${escapeHtml(r.contractorName)}</td>
+        <td>${escapeHtml(r.fundingType)}</td>
+        <td>${escapeHtml(r.contractMethod)}</td>
+        <td>${escapeHtml(r.stage)}${r.hasPrev ? " (سبق الصرف)" : ""}</td>
+        <td><strong>${formatMoney(r.net)}</strong></td>
+        <td>
+          <button type="button" class="btn btn-outline" style="padding:4px 8px;font-size:0.8rem;" onclick="loadReview(${r.id})">فتح</button>
+          <button type="button" class="btn btn-danger" onclick="deleteReview(${r.id})">حذف</button>
+        </td>
+      </tr>`
+      )
+      .join("");
+  }
+
+  function loadReview(id) {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const r = list.find((item) => item.id === id);
+    if (!r) return;
+
+    document.getElementById("projectName").value = r.projectName;
+    document.getElementById("contractorName").value = r.contractorName;
+    document.getElementById("contractNumber").value = r.contractNumber || "";
+    document.getElementById("fundingType").value = r.fundingType;
+    document.getElementById("contractMethod").value = r.contractMethod;
+    document.getElementById("claimType").value = r.claimType || "فروق أسعار";
+    document.querySelector(`input[name="processStage"][value="${r.stage}"]`).checked = true;
+    document.getElementById("hasPrevPaid").checked = !!r.hasPrev;
+    prevPaidItems = r.prevPaidItems || [];
+    document.getElementById("grossAmount").value = r.gross;
+    document.getElementById("advanceDeduction").value = r.adv;
+    document.getElementById("weightsSum").value = r.weightsSum || 0.7;
+
+    renderPrevPaidRows();
+    togglePrevPaidUI();
+    updateCalculations();
+    generateOfficialLetter();
+    document.querySelector('.tab-btn[data-tab="tab-upload"]').click();
+  }
+
+  function deleteReview(id) {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").filter((r) => r.id !== id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    renderArchive();
+  }
+
+  function clearAllReviews() {
+    if (!confirm("هل أنت متأكد من مسح جميع المراجعات المحفوظة؟")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderArchive();
+  }
+
+  function formatMoney(num) {
+    return Number(num || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // تهيئة أولية
+  addPrevPaidRow();
+  updateCalculations();
+  generateOfficialLetter();
+  renderArchive();
+</script>
+</body>
+</html>
